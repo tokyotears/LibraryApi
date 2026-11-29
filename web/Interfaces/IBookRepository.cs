@@ -6,8 +6,8 @@ namespace web.Interfaces;
 
 public interface IBookRepository
 {
-    Task<Book?> GetBook(Guid userId, Guid libId, Guid bookId);
-    Task<List<Book>> GetBooks(Guid userId, Guid libId);
+    Task<RepoResponse<Book>> GetBook(Guid userId, Guid libId, Guid bookId);
+    Task<RepoResponse<List<Book>>> GetBooks(Guid userId, Guid libId);
     Task<RepoStatus> AddBook(Guid userId, Guid libId, BookCreateRequest req);
     Task<RepoStatus> UpdateBook(Guid userId, Guid libId, Guid bookId, BookUpdateRequest req);
     Task<RepoStatus> DeleteBook(Guid userId, Guid libId, Guid bookId); 

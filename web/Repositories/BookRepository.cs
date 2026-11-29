@@ -10,36 +10,40 @@ public class BookRepository(IConfiguration config) : IBookRepository
 {
     private readonly string _cs = config.GetConnectionString("DefaultConnection")!;
 
-    public async Task<Book?> GetBook(Guid userId, Guid libId, Guid bookId)
+    public async Task<RepoResponse<Book>> GetBook(Guid userId, Guid libId, Guid bookId)
     {
         await using var conn = new SqliteConnection(_cs);
         await conn.OpenAsync();
 
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT 1 FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId)";
+        cmd.CommandText = "SELECT Id, Author, Title, LibId FROM Books WHERE Id = $bookId AND EXISTS (SELECT 1 FROM Libraries AS l WHERE l.Id = $libId AND l.UserId = $userId)";
         cmd.Parameters.AddWithValue("$userId", userId);
         cmd.Parameters.AddWithValue("$libId", libId); 
         cmd.Parameters.AddWithValue("$bookId", bookId);
 
         await using var reader = await cmd.ExecuteReaderAsync();
-        if (! await reader.ReadAsync()) return null;
+        if (! await reader.ReadAsync()) return new RepoResponse<Book> {Status = RepoStatus.NotFound};
 
-        return new Book(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2),
+        var book = new Book(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2),
             Guid.Parse(reader.GetString(3)));
+        return new RepoResponse<Book> { Status = RepoStatus.Success, Data = book };
     }
 
-    public async Task<List<Book>> GetBooks(Guid userId, Guid libId)
+    public async Task<RepoResponse<List<Book>>> GetBooks(Guid userId, Guid libId)
     {
         var books = new List<Book>();
+        
         await using var conn = new SqliteConnection(_cs);
         await conn.OpenAsync();
 
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT * FROM Books WHERE LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId and Libraries.UserId = $userId)";
+        cmd.CommandText =
+            "SELECT b.Id, b.Author, b.Title, b.LibId FROM Libraries AS l LEFT JOIN Books AS b ON b.LibId = l.Id WHERE l.Id = $libId AND l.UserId = $userId";
         cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId);
-
+        cmd.Parameters.AddWithValue("$libId", libId); 
+        
         await using var reader = await cmd.ExecuteReaderAsync();
+        
         while (await reader.ReadAsync())
         {
             var book = new Book(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2),
@@ -47,7 +51,9 @@ public class BookRepository(IConfiguration config) : IBookRepository
             books.Add(book);
         }
 
-        return books;
+        return books.Count == 0
+            ? new RepoResponse<List<Book>> { Status = RepoStatus.NotFound }
+            : new RepoResponse<List<Book>> { Status = RepoStatus.Success, Data = books };
     }
     
     public async Task<RepoStatus> AddBook(Guid userId, Guid libId, BookCreateRequest req) 
@@ -102,7 +108,7 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await using var cmd = conn.CreateCommand();
 
         cmd.CommandText =
-            "DELETE * FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId) LIMIT 1";
+            "DELETE FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId) LIMIT 1";
 
         cmd.Parameters.AddWithValue("$userId", userId);
         cmd.Parameters.AddWithValue("$libId", libId);

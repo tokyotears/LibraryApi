@@ -21,4 +21,4 @@ Books:
 - Delete a book
 - Update a book
 
-[Created a dispatcher for validators and added some endpoints]
+[Reworked repos so they would have a separate response dto, had to make some changes in services because of this too]

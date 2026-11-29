@@ -7,52 +7,50 @@ namespace web.Services;
 
 public class BookService(IBookRepository bookRepository, IRequestValidationDispatcher validationDispatcher)
 {
-    public async Task<Response<IEnumerable<Book>>> GetBooks(Guid userId, Guid libId)
+    public async Task<ServiceResponse<IEnumerable<Book>>> GetBooks(Guid userId, Guid libId)
     {
         var res = await bookRepository.GetBooks(userId, libId);
 
-        return res.Count == 0
-            ? new Response<IEnumerable<Book>> { Error = ErrorType.BookNotFound }
-            : new Response<IEnumerable<Book>> { Data = res };
+        return res.Status == RepoStatus.NotFound
+            ? new ServiceResponse<IEnumerable<Book>> { Error = ErrorType.NotFound }
+            : new ServiceResponse<IEnumerable<Book>> { Data = res.Data };
     }
 
-    public async Task<Response<Book>> GetBook(Guid userId, Guid libId, Guid bookId)
+    public async Task<ServiceResponse<Book>> GetBook(Guid userId, Guid libId, Guid bookId)
     {
         var res = await bookRepository.GetBook(userId, libId, bookId);
 
-        return res is null ? new Response<Book> { Error = ErrorType.BookNotFound } : new Response<Book> { Data = res };
+        return res.Status == RepoStatus.Success ? new ServiceResponse<Book> { Data = res.Data } : new ServiceResponse<Book> { Error = ErrorType.NotFound };
     }
     
-    public async Task<Response> AddBook(Guid userId, Guid libId, BookCreateRequest req)
+    public async Task<ServiceResponse> AddBook(Guid userId, Guid libId, BookCreateRequest req)
     {
         var validationRes = await validationDispatcher.ValidateAsync(req);
 
         if (!validationRes.IsValid)
-            return new Response
-                { Error = ErrorType.InvalidInput, Errors = [.. validationRes.Errors.Select(e => e.ErrorMessage)] };
+            return new ServiceResponse { Error = ErrorType.InvalidInput, Errors = [.. validationRes.Errors.Select(e => e.ErrorMessage)] };
 
         var res = await bookRepository.AddBook(userId, libId, req);
         
-        return res == RepoStatus.Success ? new Response() : new Response { Error = ErrorType.LibNotFound }; 
+        return res == RepoStatus.Success ? new ServiceResponse() : new ServiceResponse { Error = ErrorType.NotFound }; 
     }
     
-    public async Task<Response> DeleteBook(Guid userId, Guid libId, Guid bookId)
+    public async Task<ServiceResponse> DeleteBook(Guid userId, Guid libId, Guid bookId)
     {
         var res = await bookRepository.DeleteBook(userId, libId, bookId);
         
-        return res == RepoStatus.Success ? new Response() : new Response { Error = ErrorType.BookNotFound }; 
+        return res == RepoStatus.Success ? new ServiceResponse() : new ServiceResponse { Error = ErrorType.NotFound }; 
     }
 
-    public async Task<Response> UpdateBook(Guid userId, Guid libId, Guid bookId, BookUpdateRequest req)
+    public async Task<ServiceResponse> UpdateBook(Guid userId, Guid libId, Guid bookId, BookUpdateRequest req)
     {
         var validationRes = await validationDispatcher.ValidateAsync(req);
 
         if (!validationRes.IsValid)
-            return new Response
-                { Error = ErrorType.InvalidInput, Errors = [.. validationRes.Errors.Select(e => e.ErrorMessage)] };
+            return new ServiceResponse { Error = ErrorType.InvalidInput, Errors = [.. validationRes.Errors.Select(e => e.ErrorMessage)] };
 
         var res = await bookRepository.UpdateBook(userId, libId, bookId, req);
 
-        return res == RepoStatus.Success ? new Response() : new Response { Error = ErrorType.BookNotFound };
+        return res == RepoStatus.Success ? new ServiceResponse() : new ServiceResponse { Error = ErrorType.NotFound };
     }
 }

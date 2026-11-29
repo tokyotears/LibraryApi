@@ -1,7 +1,9 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 using web.Models;
 using web.Interfaces;
 using web.DTO;
+using web.Enums;
 
 namespace web.Repositories;
 
@@ -9,7 +11,7 @@ public class LibRepository(IConfiguration config) : ILibRepository
 {
 	private readonly string _cs = config.GetConnectionString("DefaultConnection")!;
 
-	public async Task<List<Library>> GetLibraries()
+	public async Task<RepoResponse<List<Library>>> GetLibraries()
 	{
 		var libs = new List<Library>();
 		
@@ -17,7 +19,7 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "SELECT * FROM Libraries";
+		cmd.CommandText = "SELECT Id, UserId, Name, Desc, CreatedAt FROM Libraries";
 
 		await using var reader = await cmd.ExecuteReaderAsync();
 
@@ -27,10 +29,12 @@ public class LibRepository(IConfiguration config) : ILibRepository
 			libs.Add(lib);
 		}
 
-		return libs;
+		return libs.Count == 0
+			? new RepoResponse<List<Library>> { Status = RepoStatus.NotFound }
+			: new RepoResponse<List<Library>> { Status = RepoStatus.Success, Data = libs };
 	}
 
-	public async Task<List<Library>> GetMyLibraries(Guid userId)
+	public async Task<RepoResponse<List<Library>>> GetMyLibraries(Guid userId)
 	{
 		var libs = new List<Library>(); 
 		
@@ -50,27 +54,28 @@ public class LibRepository(IConfiguration config) : ILibRepository
 			libs.Add(lib);
 		}
 
-		return libs;
+		return libs.Count == 0 ? new RepoResponse<List<Library>> {Status = RepoStatus.NotFound} : new RepoResponse<List<Library>> {Status = RepoStatus.Success, Data = libs};
 	}
 
-	public async Task<Library?> GetLibrary(Guid userId, Guid libId)
+	public async Task<RepoResponse<Library>> GetLibrary(Guid userId, Guid libId)
 	{
 		await using var conn = new SqliteConnection(_cs);
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "SELECT * FROM Libraries WHERE UserId = $userId AND Id = $id LIMIT 1";
+		cmd.CommandText = "SELECT Id, UserId, Name, Desc, CreatedAt FROM Libraries WHERE UserId = $userId AND Id = $id LIMIT 1";
 		cmd.Parameters.AddWithValue("$userId", userId.ToString());
 		cmd.Parameters.AddWithValue("$id", libId.ToString());
 
 		await using var reader = await cmd.ExecuteReaderAsync();
-		if (!await reader.ReadAsync()) return null;
+		if (!await reader.ReadAsync()) return new RepoResponse<Library> {Status = RepoStatus.NotFound};
 
-		return new Library(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), reader.GetString(2),
+		var library = new Library(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), reader.GetString(2),
 			reader.GetString(3), DateTime.Parse(reader.GetString(4)));
+		return new RepoResponse<Library> { Status = RepoStatus.Success, Data = library };
 	}
 
-	public async Task AddLibrary(Library library)
+	public async Task<RepoResponse> AddLibrary(Guid userId, string name, string? desc)
 	{
 		await using var conn = new SqliteConnection(_cs);
 		await conn.OpenAsync();
@@ -78,29 +83,31 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		await using var cmd = conn.CreateCommand();
 		cmd.CommandText =
 			"INSERT INTO Libraries(Id, UserId, Name, Desc, CreatedAt) VALUES ($id, $userId, $name, $desc, $createdAt)";
-		cmd.Parameters.AddWithValue("$id", library.Id);
-		cmd.Parameters.AddWithValue("$userId", library.UserId);
-		cmd.Parameters.AddWithValue("$name", library.Name);
-		cmd.Parameters.AddWithValue("$desc", library.Desc);
-		cmd.Parameters.AddWithValue("$createdAt", library.CreatedAt);
+		cmd.Parameters.AddWithValue("$id", Guid.NewGuid().ToString());
+		cmd.Parameters.AddWithValue("$userId", userId.ToString());
+		cmd.Parameters.AddWithValue("$name", name);
+		cmd.Parameters.AddWithValue("$desc", desc);
+		cmd.Parameters.AddWithValue("$createdAt", DateTime.UtcNow.ToString(CultureInfo.CurrentCulture));
 
 		await cmd.ExecuteNonQueryAsync();
+		return new RepoResponse { Status = RepoStatus.Success };
 	}
 
-	public async Task<bool> DeleteLibrary(Guid libId)
+	public async Task<RepoResponse> DeleteLibrary(Guid userId, Guid libId)
 	{
 		await using var conn = new SqliteConnection(_cs);
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "DELETE FROM Libraries WHERE Id = $id";
-		cmd.Parameters.AddWithValue("$id", libId);
+		cmd.CommandText = "DELETE FROM Libraries WHERE Id = $libId AND UserId = $userId";
+		cmd.Parameters.AddWithValue("$userId", userId);
+		cmd.Parameters.AddWithValue("$libId", libId);
 
 		var affected = await cmd.ExecuteNonQueryAsync();
-		return affected > 0;
+		return affected > 0 ? new RepoResponse {Status = RepoStatus.Success} : new RepoResponse {Status = RepoStatus.NotFound};
 	}
 
-	public async Task<bool> UpdateLibrary(LibUpdateRequest req, Guid libId)
+	public async Task<RepoResponse> UpdateLibrary(Guid userId, Guid libId, string? name, string? desc)
 	{
 		await using var conn = new SqliteConnection(_cs);
 		await conn.OpenAsync();
@@ -108,16 +115,17 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		await using var cmd = conn.CreateCommand();
 
 		var updates = new List<string>();
-		if (req.Name is not null) updates.Add("Name = $name");
-		if (req.Desc is not null) updates.Add("Desc = $desc");
+		if (name is not null) updates.Add("Name = $name");
+		if (desc is not null) updates.Add("Desc = $desc");
 		
-		cmd.CommandText = $"UPDATE Libraries SET {string.Join(' ', updates)} WHERE Id = $id";
-		cmd.Parameters.AddWithValue("$id", libId);
-		if (req.Name is not null) cmd.Parameters.AddWithValue("$name", req.Name);
-		if (req.Desc is not null) cmd.Parameters.AddWithValue("$desc", req.Desc);
+		cmd.CommandText = $"UPDATE Libraries SET {string.Join(' ', updates)} WHERE Id = $libId AND UserId = $userId";
+		cmd.Parameters.AddWithValue("$userId", userId);
+		cmd.Parameters.AddWithValue("$libId", libId);
+		if (name is not null) cmd.Parameters.AddWithValue("$name", name);
+		if (desc is not null) cmd.Parameters.AddWithValue("$desc", desc);
 
 		var affected = await cmd.ExecuteNonQueryAsync();
 
-		return affected > 0;
+		return affected > 0 ? new RepoResponse {Status = RepoStatus.Success} : new RepoResponse {Status = RepoStatus.NotFound};
 	}
 }
