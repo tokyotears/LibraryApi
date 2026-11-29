@@ -16,7 +16,7 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await conn.OpenAsync();
 
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, Author, Title, LibId FROM Books WHERE Id = $bookId AND EXISTS (SELECT 1 FROM Libraries AS l WHERE l.Id = $libId AND l.UserId = $userId)";
+        cmd.CommandText = "SELECT Id, Author, Title, LibId FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries AS l WHERE l.Id = $libId AND l.UserId = $userId)";
         cmd.Parameters.AddWithValue("$userId", userId);
         cmd.Parameters.AddWithValue("$libId", libId); 
         cmd.Parameters.AddWithValue("$bookId", bookId);
@@ -43,9 +43,12 @@ public class BookRepository(IConfiguration config) : IBookRepository
         cmd.Parameters.AddWithValue("$libId", libId); 
         
         await using var reader = await cmd.ExecuteReaderAsync();
-        
+
         while (await reader.ReadAsync())
         {
+            if (await reader.IsDBNullAsync(0))
+                return new RepoResponse<List<Book>> { Status = RepoStatus.Success, Data = books }; 
+            
             var book = new Book(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2),
                 Guid.Parse(reader.GetString(3)));
             books.Add(book);

@@ -118,7 +118,7 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		if (name is not null) updates.Add("Name = $name");
 		if (desc is not null) updates.Add("Desc = $desc");
 		
-		cmd.CommandText = $"UPDATE Libraries SET {string.Join(' ', updates)} WHERE Id = $libId AND UserId = $userId";
+		cmd.CommandText = $"UPDATE Libraries SET {string.Join(", ", updates)} WHERE Id = $libId AND UserId = $userId";
 		cmd.Parameters.AddWithValue("$userId", userId);
 		cmd.Parameters.AddWithValue("$libId", libId);
 		if (name is not null) cmd.Parameters.AddWithValue("$name", name);
