@@ -21,4 +21,4 @@ Books:
 - Delete a book
 - Update a book
 
-[Reworked repos so they would have a separate response dto, had to make some changes in services because of this too]
+[Added a startup script which creates a database and tables]
