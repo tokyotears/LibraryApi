@@ -4,8 +4,6 @@ using Microsoft.OpenApi;
 using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using web.Data;
 using web.Enums;
 using web.DTO;
 using web.Interfaces;
@@ -55,9 +53,6 @@ public static class AppConfig
             };
         });
         services.AddAuthorization();
-
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite(config.GetConnectionString("DefaultConnection")));
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ILibRepository, LibRepository>();
