@@ -54,7 +54,7 @@ public class UserRepository(IConfiguration config) : IUserRepository
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "INSERT INTO Users(Id, Name, HashedPassword, Role) SELECT ($id, $name, $hash, $role) WHERE NOT EXISTS (SELECT 1 FROM Users WHERE Id = $id)";
+		cmd.CommandText = "INSERT INTO Users(Id, Name, HashedPassword, Role) SELECT $id, $name, $hash, $role WHERE NOT EXISTS (SELECT 1 FROM Users WHERE Id = $id)";
 		cmd.Parameters.AddWithValue("$id", user.Id.ToString());
 		cmd.Parameters.AddWithValue("$name", user.Name);
 		cmd.Parameters.AddWithValue("$hash", user.HashedPassword);
@@ -73,7 +73,7 @@ public class UserRepository(IConfiguration config) : IUserRepository
 
 		await using var cmd = conn.CreateCommand();
 		cmd.CommandText = "DELETE FROM Users WHERE Id = $id";
-		cmd.Parameters.AddWithValue("$id", id);
+		cmd.Parameters.AddWithValue("$id", id.ToString());
 
 		var affected = await cmd.ExecuteNonQueryAsync();
 		return affected > 0 ? new RepoResponse {Status = RepoStatus.Success} : new RepoResponse {Status = RepoStatus.NotFound};

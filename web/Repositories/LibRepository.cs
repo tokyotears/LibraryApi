@@ -100,8 +100,8 @@ public class LibRepository(IConfiguration config) : ILibRepository
 
 		await using var cmd = conn.CreateCommand();
 		cmd.CommandText = "DELETE FROM Libraries WHERE Id = $libId AND UserId = $userId";
-		cmd.Parameters.AddWithValue("$userId", userId);
-		cmd.Parameters.AddWithValue("$libId", libId);
+		cmd.Parameters.AddWithValue("$userId", userId.ToString());
+		cmd.Parameters.AddWithValue("$libId", libId.ToString());
 
 		var affected = await cmd.ExecuteNonQueryAsync();
 		return affected > 0 ? new RepoResponse {Status = RepoStatus.Success} : new RepoResponse {Status = RepoStatus.NotFound};
@@ -119,8 +119,8 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		if (desc is not null) updates.Add("Desc = $desc");
 		
 		cmd.CommandText = $"UPDATE Libraries SET {string.Join(", ", updates)} WHERE Id = $libId AND UserId = $userId";
-		cmd.Parameters.AddWithValue("$userId", userId);
-		cmd.Parameters.AddWithValue("$libId", libId);
+		cmd.Parameters.AddWithValue("$userId", userId.ToString());
+		cmd.Parameters.AddWithValue("$libId", libId.ToString());
 		if (name is not null) cmd.Parameters.AddWithValue("$name", name);
 		if (desc is not null) cmd.Parameters.AddWithValue("$desc", desc);
 

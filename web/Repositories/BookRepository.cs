@@ -17,9 +17,9 @@ public class BookRepository(IConfiguration config) : IBookRepository
 
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT Id, Author, Title, LibId FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries AS l WHERE l.Id = $libId AND l.UserId = $userId)";
-        cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId); 
-        cmd.Parameters.AddWithValue("$bookId", bookId);
+        cmd.Parameters.AddWithValue("$userId", userId.ToString());
+        cmd.Parameters.AddWithValue("$libId", libId.ToString()); 
+        cmd.Parameters.AddWithValue("$bookId", bookId.ToString());
 
         await using var reader = await cmd.ExecuteReaderAsync();
         if (! await reader.ReadAsync()) return new RepoResponse<Book> {Status = RepoStatus.NotFound};
@@ -39,8 +39,8 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await using var cmd = conn.CreateCommand();
         cmd.CommandText =
             "SELECT b.Id, b.Author, b.Title, b.LibId FROM Libraries AS l LEFT JOIN Books AS b ON b.LibId = l.Id WHERE l.Id = $libId AND l.UserId = $userId";
-        cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId); 
+        cmd.Parameters.AddWithValue("$userId", userId.ToString());
+        cmd.Parameters.AddWithValue("$libId", libId.ToString()); 
         
         await using var reader = await cmd.ExecuteReaderAsync();
 
@@ -67,11 +67,11 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await using var cmd = conn.CreateCommand();
 
         cmd.CommandText = "INSERT INTO Books(Id, Author, Title, LibId) SELECT $id, $author, $title, $libId WHERE EXISTS (SELECT 1 FROM Libraries WHERE Id = $libId AND UserId = $userId)";
-        cmd.Parameters.AddWithValue("$id", Guid.NewGuid());
+        cmd.Parameters.AddWithValue("$id", Guid.NewGuid().ToString());
         cmd.Parameters.AddWithValue("$author", req.Author);
         cmd.Parameters.AddWithValue("$title", req.Title);
-        cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId);
+        cmd.Parameters.AddWithValue("$userId", userId.ToString());
+        cmd.Parameters.AddWithValue("$libId", libId.ToString());
 
         var affected = await cmd.ExecuteNonQueryAsync();
 
@@ -94,9 +94,9 @@ public class BookRepository(IConfiguration config) : IBookRepository
         if (req.Author is not null) cmd.Parameters.AddWithValue("$author", req.Author);
         if (req.Title is not null) cmd.Parameters.AddWithValue("$title", req.Title);
 
-        cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId);
-        cmd.Parameters.AddWithValue("$bookId", bookId);
+        cmd.Parameters.AddWithValue("$userId", userId.ToString());
+        cmd.Parameters.AddWithValue("$libId", libId.ToString());
+        cmd.Parameters.AddWithValue("$bookId", bookId.ToString());
 
         var affected = await cmd.ExecuteNonQueryAsync();
 
@@ -113,9 +113,9 @@ public class BookRepository(IConfiguration config) : IBookRepository
         cmd.CommandText =
             "DELETE FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId) LIMIT 1";
 
-        cmd.Parameters.AddWithValue("$userId", userId);
-        cmd.Parameters.AddWithValue("$libId", libId);
-        cmd.Parameters.AddWithValue("$bookId", bookId);
+        cmd.Parameters.AddWithValue("$userId", userId.ToString());
+        cmd.Parameters.AddWithValue("$libId", libId.ToString());
+        cmd.Parameters.AddWithValue("$bookId", bookId.ToString());
 
         var affected = await cmd.ExecuteNonQueryAsync();
 
