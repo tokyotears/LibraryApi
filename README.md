@@ -21,4 +21,4 @@ Books:
 - Delete a book
 - Update a book
 
-[Added a startup script which creates a database and tables]
+[Added integration tests]
