@@ -30,10 +30,10 @@ public class UserController(UserService userService, JwtService jwtService) : Co
     public async Task<IActionResult> Register(UserCreateRequest req)
     {
         var userServiceCall = await userService.Register(req);
-        return userServiceCall.IsSuccess ? Ok("Registered successfully") : MapServiceResults.ToResult(userServiceCall);
+        return userServiceCall.IsSuccess ? Created() : MapServiceResults.ToResult(userServiceCall);
     }
 
-    [HttpPost("/logout")]
+    [HttpGet("/logout")]
     public async Task<IActionResult> Logout()
     {
         HttpContext.Response.Cookies.Delete("jwt_token");
