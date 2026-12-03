@@ -11,12 +11,12 @@ namespace web.Controllers;
 public class BookController(BookService bookService) : ControllerBase
 {
     [HttpGet("/libraries/{libId:guid}/books"), Authorize]
-    public async Task<IActionResult> GetMyBooks([FromRoute] Guid libId)
+    public async Task<IActionResult> GetMyBooks([FromRoute] Guid libId, [FromQuery] string? bookQuery)
     {
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var parsedId)) return Unauthorized(); 
         
-        var bookServiceCall = await bookService.GetBooks(parsedId, libId);
+        var bookServiceCall = await bookService.GetBooks(parsedId, libId, bookQuery);
         return bookServiceCall.IsSuccess ? Ok(bookServiceCall.Data) : MapServiceResults.ToResult(bookServiceCall);
     }
 
@@ -37,7 +37,7 @@ public class BookController(BookService bookService) : ControllerBase
         if (!Guid.TryParse(userIdValue, out var parsedId)) return Unauthorized(); 
         
         var bookServiceCall = await bookService.AddBook(parsedId, libId, req);
-        return bookServiceCall.IsSuccess ? Ok() : MapServiceResults.ToResult(bookServiceCall); 
+        return bookServiceCall.IsSuccess ? Created() : MapServiceResults.ToResult(bookServiceCall); 
     }
     
     [HttpDelete("/libraries/{libId:guid}/books/{bookId:guid}"), Authorize]

@@ -18,12 +18,12 @@ public class LibController(LibService libService) : ControllerBase
     }
 
     [HttpGet("/libraries"), Authorize]
-    public async Task<IActionResult> GetMyLibraries()
+    public async Task<IActionResult> GetMyLibraries([FromQuery] string? libName)
     {
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdValue, out var parsedId)) return Unauthorized();
 
-        var libServiceCall = await libService.GetMyLibraries(parsedId);
+        var libServiceCall = await libService.GetMyLibraries(parsedId, libName);
         if (!libServiceCall.IsSuccess) return MapServiceResults.ToResult(libServiceCall);
 
         return Ok(libServiceCall.Data);
@@ -38,7 +38,7 @@ public class LibController(LibService libService) : ControllerBase
         var libServiceCall = await libService.GetLibrary(parsedId, libId);
         return libServiceCall.IsSuccess ? Ok(libServiceCall.Data) : MapServiceResults.ToResult(libServiceCall);
     }
-
+    
     [HttpPost("/libraries"), Authorize]
     public async Task<IActionResult> AddLibrary(LibCreateRequest req)
     {
@@ -46,7 +46,7 @@ public class LibController(LibService libService) : ControllerBase
         if (!Guid.TryParse(userIdValue, out var parsedId)) return Unauthorized(); 
         
         var libServiceCall = await libService.AddLibrary(parsedId, req);
-        return libServiceCall.IsSuccess ? Ok() : MapServiceResults.ToResult(libServiceCall);
+        return libServiceCall.IsSuccess ? Created() : MapServiceResults.ToResult(libServiceCall);
     }
 
     [HttpPatch("/libraries/{libId:guid}"), Authorize]

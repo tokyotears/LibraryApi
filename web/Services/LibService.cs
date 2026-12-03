@@ -14,9 +14,9 @@ public class LibService(ILibRepository libRepository, IRequestValidationDispatch
 			: new ServiceResponse<Library> { Error = ErrorType.NotFound };
 	}
 
-	public async Task<ServiceResponse<List<Library>>> GetMyLibraries(Guid userId)
+	public async Task<ServiceResponse<List<Library>>> GetMyLibraries(Guid userId, string? libName)
 	{
-		var res = await libRepository.GetMyLibraries(userId);
+		var res = await libRepository.GetMyLibraries(userId, libName);
 
 		return res.Status == RepoStatus.Success
 			? new ServiceResponse<List<Library>> { Data = res.Data }

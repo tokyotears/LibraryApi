@@ -29,7 +29,7 @@ public class BookRepository(IConfiguration config) : IBookRepository
         return new RepoResponse<Book> { Status = RepoStatus.Success, Data = book };
     }
 
-    public async Task<RepoResponse<List<Book>>> GetBooks(Guid userId, Guid libId)
+    public async Task<RepoResponse<List<Book>>> GetBooks(Guid userId, Guid libId, string? bookQuery)
     {
         var books = new List<Book>();
         
@@ -37,8 +37,17 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await conn.OpenAsync();
 
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            "SELECT b.Id, b.Author, b.Title, b.LibId FROM Libraries AS l LEFT JOIN Books AS b ON b.LibId = l.Id WHERE l.Id = $libId AND l.UserId = $userId";
+        if (bookQuery is not null)
+        {
+            cmd.CommandText =
+                "SELECT b.Id, b.Author, b.Title, b.LibId FROM Libraries AS l LEFT JOIN Books AS b ON b.LibId = l.Id WHERE l.Id = $libId AND l.UserId = $userId AND (b.Author = $query OR b.Title = $query)";
+            cmd.Parameters.AddWithValue("$query", bookQuery);
+        } else
+        {
+            cmd.CommandText =
+                "SELECT b.Id, b.Author, b.Title, b.LibId FROM Libraries AS l LEFT JOIN Books AS b ON b.LibId = l.Id WHERE l.Id = $libId AND l.UserId = $userId";
+        }
+        
         cmd.Parameters.AddWithValue("$userId", userId.ToString());
         cmd.Parameters.AddWithValue("$libId", libId.ToString()); 
         

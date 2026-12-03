@@ -34,7 +34,7 @@ public class LibRepository(IConfiguration config) : ILibRepository
 			: new RepoResponse<List<Library>> { Status = RepoStatus.Success, Data = libs };
 	}
 
-	public async Task<RepoResponse<List<Library>>> GetMyLibraries(Guid userId)
+	public async Task<RepoResponse<List<Library>>> GetMyLibraries(Guid userId, string? libName)
 	{
 		var libs = new List<Library>(); 
 		
@@ -42,7 +42,15 @@ public class LibRepository(IConfiguration config) : ILibRepository
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "SELECT Id, UserId, Name, Desc, CreatedAt FROM Libraries WHERE UserId = $id";
+		if (libName is null)
+		{
+			cmd.CommandText = "SELECT Id, UserId, Name, Desc, CreatedAt FROM Libraries WHERE UserId = $id";	
+		}
+		else
+		{
+			cmd.CommandText = "SELECT Id, UserId, Name, Desc, CreatedAt FROM Libraries WHERE UserId = $id AND Name = $name";
+			cmd.Parameters.AddWithValue("$name", libName);
+		}
 		cmd.Parameters.AddWithValue("$id", userId.ToString());
 
 		await using var reader = await cmd.ExecuteReaderAsync();

@@ -7,9 +7,9 @@ namespace web.Services;
 
 public class BookService(IBookRepository bookRepository, IRequestValidationDispatcher validationDispatcher)
 {
-    public async Task<ServiceResponse<IEnumerable<Book>>> GetBooks(Guid userId, Guid libId)
+    public async Task<ServiceResponse<IEnumerable<Book>>> GetBooks(Guid userId, Guid libId, string? bookQuery)
     {
-        var res = await bookRepository.GetBooks(userId, libId);
+        var res = await bookRepository.GetBooks(userId, libId, bookQuery);
 
         return res.Status == RepoStatus.NotFound
             ? new ServiceResponse<IEnumerable<Book>> { Error = ErrorType.NotFound }
