@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Data.Sqlite;
 using web.Models;
 using web.DTO;
 using web.Enums;
@@ -178,6 +179,113 @@ public class AuthorizationTests : IDisposable
         var bookGet = await client.GetAsync($"/libraries/{libId}/books/{bookId}");
         
         Assert.Equal(HttpStatusCode.OK, bookGet.StatusCode);
+    }  
+    
+    [Fact]
+    public async Task User_can_not_get_update_delete_a_foreign_book()
+    {
+        var firstUserRegister = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var firstUserLogin = new UserAuthRequest("Pasha", "123456");
+
+        var (firstUserRegisterAndLoginResponse, firstClient) = await RegisterAndLogin(firstUserRegister, firstUserLogin);
+        
+        Assert.Equal(HttpStatusCode.OK, firstUserRegisterAndLoginResponse.StatusCode);
+
+        var libReq = new LibCreateRequest("Test 1", "Test 1");
+        
+        var libCreate = await firstClient.PostAsJsonAsync("/libraries", libReq);
+        
+        Assert.Equal(HttpStatusCode.Created, libCreate.StatusCode);
+
+        var firstUserGetsLibs = await firstClient.GetAsync("/libraries");
+        var firstUserLibs = await firstUserGetsLibs.Content.ReadFromJsonAsync<List<Library>>();
+        var firstUserLibId = firstUserLibs![0].Id;
+
+        var fistUserGetLib = await firstClient.GetAsync($"/libraries/{firstUserLibId}");
+        
+        Assert.Equal(HttpStatusCode.OK, fistUserGetLib.StatusCode);
+
+        var firstUserCreateBookReq = new BookCreateRequest("Author 1", "Title 1");
+        var firstUserCreateBook =
+            await firstClient.PostAsJsonAsync($"/libraries/{firstUserLibId}/books", firstUserCreateBookReq);
+
+        Assert.Equal(HttpStatusCode.Created, firstUserCreateBook.StatusCode);
+
+        var firstUserGetBooks = await firstClient.GetAsync($"/libraries/{firstUserLibId}/books");
+        var firstUserBookId = (await firstUserGetBooks.Content.ReadFromJsonAsync<List<Book>>())![0].Id;
+
+        var firstUserGetBook = await firstClient.GetAsync($"/libraries/{firstUserLibId}/books/{firstUserBookId}");
+        
+        Assert.Equal(HttpStatusCode.OK, firstUserGetBook.StatusCode);
+        
+        var secondUserRegister = new UserCreateRequest("Julia", "654321", Roles.User);
+        var secondUserLogin = new UserAuthRequest("Julia", "654321");
+
+        var (secondUserRegisterAndLoginResponse, secondClient) = await RegisterAndLogin(secondUserRegister, secondUserLogin);
+        
+        Assert.Equal(HttpStatusCode.OK, secondUserRegisterAndLoginResponse.StatusCode);
+
+        var secondUserGetsFirstUserBook =
+            await secondClient.GetAsync($"libraries/{firstUserLibId}/books/{firstUserBookId}");
+        
+        Assert.Equal(HttpStatusCode.NotFound, secondUserGetsFirstUserBook.StatusCode);
+
+        var bookUpdateReq = new BookUpdateRequest("New Author", "New Title");
+        var secondUserUpdatesFirstUserBook =
+            await secondClient.PatchAsJsonAsync($"/libraries/{firstUserLibId}/books/{firstUserBookId}", bookUpdateReq);
+        
+        Assert.Equal(HttpStatusCode.NotFound, secondUserUpdatesFirstUserBook.StatusCode);
+
+        var secondUserDeletesFirstUserBook =
+            await secondClient.DeleteAsync($"libraries/{firstUserLibId}/books/{firstUserBookId}");
+        
+        Assert.Equal(HttpStatusCode.NotFound, secondUserDeletesFirstUserBook.StatusCode);
+    }
+    
+    [Fact]
+    public async Task Deleting_a_library_deletes_its_books()
+    {
+        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        
+        var loginReq = new UserAuthRequest("Pasha", "123456");
+
+        var (registerAndLoginResponse, client) = await RegisterAndLogin(registerReq, loginReq);
+        
+        Assert.Equal(HttpStatusCode.OK, registerAndLoginResponse.StatusCode);
+
+        var libReq = new LibCreateRequest("Test 1", "Test 1");
+        
+        var libCreate = await client.PostAsJsonAsync("/libraries", libReq);
+        
+        Assert.Equal(HttpStatusCode.Created, libCreate.StatusCode);
+
+        var libsGet = await client.GetAsync("/libraries");
+        var libs = await libsGet.Content.ReadFromJsonAsync<List<Library>>();
+        var libId = libs![0].Id;
+
+        var libGet = await client.GetAsync($"/libraries/{libId}");
+        
+        Assert.Equal(HttpStatusCode.OK, libGet.StatusCode);
+
+        var bookCreateReq = new BookCreateRequest("Author 1", "Title 1");
+        var bookCreate = await client.PostAsJsonAsync($"/libraries/{libId}/books", bookCreateReq);
+        
+        Assert.Equal(HttpStatusCode.Created, bookCreate.StatusCode);
+
+        var libDelete = await client.DeleteAsync($"/libraries/{libId}");
+        
+        Assert.Equal(HttpStatusCode.NoContent, libDelete.StatusCode);
+        
+        await using var conn = new SqliteConnection(_factory.ConnectionString);
+        await conn.OpenAsync();
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM Books WHERE LibId = $libId";
+        cmd.Parameters.AddWithValue("$libId", libId);
+
+        var books = (long)(await cmd.ExecuteScalarAsync())!;
+        
+        Assert.Equal(0, books);
     }  
     
     public void Dispose()
