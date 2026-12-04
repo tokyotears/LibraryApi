@@ -120,7 +120,7 @@ public class BookRepository(IConfiguration config) : IBookRepository
         await using var cmd = conn.CreateCommand();
 
         cmd.CommandText =
-            "DELETE FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId) LIMIT 1";
+            "DELETE FROM Books WHERE Id = $bookId AND LibId = $libId AND EXISTS (SELECT 1 FROM Libraries WHERE Libraries.Id = $libId AND Libraries.UserId = $userId)";
 
         cmd.Parameters.AddWithValue("$userId", userId.ToString());
         cmd.Parameters.AddWithValue("$libId", libId.ToString());

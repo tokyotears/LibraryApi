@@ -67,6 +67,6 @@ public class LibController(LibService libService) : ControllerBase
 
         var libServiceCall = await libService.DeleteLibrary(libId, parsedId);
 
-        return libServiceCall.IsSuccess ? Ok() : MapServiceResults.ToResult(libServiceCall);
+        return libServiceCall.IsSuccess ? NoContent() : MapServiceResults.ToResult(libServiceCall);
     }
 }
