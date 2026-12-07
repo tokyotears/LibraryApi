@@ -16,8 +16,7 @@ public static class Db
                           CREATE TABLE IF NOT EXISTS Users (
                             Id TEXT PRIMARY KEY,
                             Name TEXT NOT NULL,
-                            HashedPassword TEXT NOT NULL,
-                            Role TEXT NOT NULL                              
+                            HashedPassword TEXT NOT NULL
                           );
 
                           CREATE TABLE IF NOT EXISTS Libraries (

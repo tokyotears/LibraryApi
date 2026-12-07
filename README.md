@@ -21,4 +21,4 @@ Books:
 - Delete a book
 - Update a book
 
-[Added integration tests]
+[Removed roles from users]

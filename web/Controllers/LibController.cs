@@ -10,13 +10,6 @@ namespace web.Controllers;
 [ApiController]
 public class LibController(LibService libService) : ControllerBase
 {
-    [HttpGet("/libraries/all"), Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetAllLibraries()
-    {
-        var libServiceCall = await libService.GetAll();
-        return libServiceCall.IsSuccess ? Ok(libServiceCall.Data) : MapServiceResults.ToResult(libServiceCall);
-    }
-
     [HttpGet("/libraries"), Authorize]
     public async Task<IActionResult> GetMyLibraries([FromQuery] string? libName)
     {

@@ -20,7 +20,7 @@ public class UserService(IUserRepository userRepository, IRequestValidationDispa
 
 		var user = res.Data!;
 		
-		return Password.VerifyPassword(req.Password, user.HashedPassword) ? new ServiceResponse<UserResponse> {Data = new UserResponse(user.Id, user.Name, user.Role)} : new ServiceResponse<UserResponse> {Error = ErrorType.Unauthorized};
+		return Password.VerifyPassword(req.Password, user.HashedPassword) ? new ServiceResponse<UserResponse> {Data = new UserResponse(user.Id, user.Name)} : new ServiceResponse<UserResponse> {Error = ErrorType.Unauthorized};
 	}
 
 	public async Task<ServiceResponse> Register(UserCreateRequest req)
@@ -31,7 +31,7 @@ public class UserService(IUserRepository userRepository, IRequestValidationDispa
 			return new ServiceResponse
 				{ Error = ErrorType.InvalidInput, Errors = [.. validationRes.Errors.Select(e => e.ErrorMessage)] };
 		
-		var newUser = new User(req.Name, Guid.NewGuid(), Password.HashPassword(req.Password), req.Role);
+		var newUser = new User(req.Name, Guid.NewGuid(), Password.HashPassword(req.Password));
 		var res = await userRepository.AddUser(newUser);
 
 		return res.Status == RepoStatus.Success
@@ -46,14 +46,5 @@ public class UserService(IUserRepository userRepository, IRequestValidationDispa
 		return res.Status == RepoStatus.Success
 			? new ServiceResponse()
 			: new ServiceResponse { Error = ErrorType.NotFound };
-	}
-
-	public async Task<ServiceResponse<IEnumerable<User>>> GetUsers() 
-	{
-		var res = await userRepository.GetAll();
-
-		return res.Status == RepoStatus.Success
-			? new ServiceResponse<IEnumerable<User>> { Data = res.Data }
-			: new ServiceResponse<IEnumerable<User>> { Error = ErrorType.NotFound };
 	}
 }

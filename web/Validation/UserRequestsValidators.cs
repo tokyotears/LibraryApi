@@ -14,7 +14,6 @@ public class UserCreateReqValidator : AbstractValidator<UserCreateRequest> {
     public UserCreateReqValidator() {
         RuleFor(req => req.Name).NotNull().MinimumLength(1).MaximumLength(50);
         RuleFor(req => req.Password).NotNull().MinimumLength(6).MaximumLength(50);
-        RuleFor(req => req.Role).NotNull().IsInEnum();
     }
 }
 

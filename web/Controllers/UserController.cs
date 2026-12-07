@@ -40,13 +40,6 @@ public class UserController(UserService userService, JwtService jwtService) : Co
         return Ok("Logged out successfully");
     }
 
-    [HttpGet("/users"), Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetUsers()
-    {
-        var userServiceCall = await userService.GetUsers();
-        return userServiceCall.IsSuccess ? Ok(userServiceCall.Data) : MapServiceResults.ToResult(userServiceCall);
-    }
-
     [HttpDelete("/users/me"), Authorize]
     public async Task<IActionResult> DeleteMe()
     {
@@ -58,12 +51,5 @@ public class UserController(UserService userService, JwtService jwtService) : Co
 
         Response.Cookies.Delete("jwt_token");
         return NoContent();
-    }
-
-    [HttpDelete("/users/{id:guid}"), Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DeleteUser([FromRoute] Guid id)
-    {
-        var userServiceCall = await userService.Delete(id);
-        return userServiceCall.IsSuccess ? NoContent() : MapServiceResults.ToResult(userServiceCall);
     }
 }

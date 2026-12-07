@@ -2,9 +2,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi;
 using System.Text;
-using System.Text.Json.Serialization;
 using FluentValidation;
-using web.Enums;
 using web.DTO;
 using web.Interfaces;
 using web.Services;
@@ -70,10 +68,7 @@ public static class AppConfig
         services.AddScoped<IRequestValidationDispatcher, RequestValidationDispatcher>();
         services.AddScoped<JwtService>();
 
-        services.AddControllers().AddJsonOptions(options =>
-        {
-            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<Roles>());
-        });
+        services.AddControllers();
 
         return services;
     }

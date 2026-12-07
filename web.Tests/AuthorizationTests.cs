@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using Microsoft.Data.Sqlite;
 using web.Models;
 using web.DTO;
-using web.Enums;
 
 namespace web.Tests;
 
@@ -25,7 +24,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task Register_and_login_successfully()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         
         var loginReq = new UserAuthRequest("Pasha", "123456");
 
@@ -37,7 +36,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task Wrong_password_on_login_is_rejected()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         var loginReq = new UserAuthRequest("Pasha", "123457");
 
         var (registerAndLoginResponse, _) = await RegisterAndLogin(registerReq, loginReq);
@@ -48,7 +47,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task Can_not_access_data_after_logging_out()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         
         var loginReq = new UserAuthRequest("Pasha", "123456");
 
@@ -77,7 +76,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task User_can_create_and_get_a_library()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         
         var loginReq = new UserAuthRequest("Pasha", "123456");
 
@@ -102,7 +101,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task User_can_not_get_update_delete_a_foreign_library()
     {
-        var firstUserRegister = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var firstUserRegister = new UserCreateRequest("Pasha", "123456");
         var firstUserLogin = new UserAuthRequest("Pasha", "123456");
 
         var (firstUserRegisterAndLoginResponse, firstClient) = await RegisterAndLogin(firstUserRegister, firstUserLogin);
@@ -123,7 +122,7 @@ public class AuthorizationTests : IDisposable
         
         Assert.Equal(HttpStatusCode.OK, fistUserGetLib.StatusCode);
         
-        var secondUserRegister = new UserCreateRequest("Julia", "654321", Roles.User);
+        var secondUserRegister = new UserCreateRequest("Julia", "654321");
         var secondUserLogin = new UserAuthRequest("Julia", "654321");
 
         var (secondUserRegisterAndLoginResponse, secondClient) = await RegisterAndLogin(secondUserRegister, secondUserLogin);
@@ -147,7 +146,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task User_can_create_and_get_a_book()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         
         var loginReq = new UserAuthRequest("Pasha", "123456");
 
@@ -184,7 +183,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task User_can_not_get_update_delete_a_foreign_book()
     {
-        var firstUserRegister = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var firstUserRegister = new UserCreateRequest("Pasha", "123456");
         var firstUserLogin = new UserAuthRequest("Pasha", "123456");
 
         var (firstUserRegisterAndLoginResponse, firstClient) = await RegisterAndLogin(firstUserRegister, firstUserLogin);
@@ -218,7 +217,7 @@ public class AuthorizationTests : IDisposable
         
         Assert.Equal(HttpStatusCode.OK, firstUserGetBook.StatusCode);
         
-        var secondUserRegister = new UserCreateRequest("Julia", "654321", Roles.User);
+        var secondUserRegister = new UserCreateRequest("Julia", "654321");
         var secondUserLogin = new UserAuthRequest("Julia", "654321");
 
         var (secondUserRegisterAndLoginResponse, secondClient) = await RegisterAndLogin(secondUserRegister, secondUserLogin);
@@ -245,7 +244,7 @@ public class AuthorizationTests : IDisposable
     [Fact]
     public async Task Deleting_a_library_deletes_its_books()
     {
-        var registerReq = new UserCreateRequest("Pasha", "123456", Roles.User);
+        var registerReq = new UserCreateRequest("Pasha", "123456");
         
         var loginReq = new UserAuthRequest("Pasha", "123456");
 
