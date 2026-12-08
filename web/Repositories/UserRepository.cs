@@ -32,7 +32,7 @@ public class UserRepository(IConfiguration config) : IUserRepository
 		await conn.OpenAsync();
 
 		await using var cmd = conn.CreateCommand();
-		cmd.CommandText = "INSERT INTO Users(Id, Name, HashedPassword) SELECT $id, $name, $hash WHERE NOT EXISTS (SELECT 1 FROM Users WHERE Id = $id)";
+		cmd.CommandText = "INSERT INTO Users(Id, Name, HashedPassword) SELECT $id, $name, $hash WHERE NOT EXISTS (SELECT 1 FROM Users WHERE Name = $name)";
 		cmd.Parameters.AddWithValue("$id", user.Id.ToString());
 		cmd.Parameters.AddWithValue("$name", user.Name);
 		cmd.Parameters.AddWithValue("$hash", user.HashedPassword);
