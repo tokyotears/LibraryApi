@@ -1,5 +1,7 @@
-﻿using System.Net;
+﻿using System.Linq.Expressions;
+using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.InteropServices;
 using Microsoft.Data.Sqlite;
 using web.Models;
 using web.DTO;
@@ -62,6 +64,56 @@ public class AuthorizationTests : IDisposable
         var libs = await client.GetAsync("/libraries");
         
         Assert.Equal(HttpStatusCode.Unauthorized, libs.StatusCode);
+    }
+
+    [Fact]
+    public async Task Can_not_register_two_users_with_the_same_name()
+    {
+        var firstClient = _factory.CreateClient();
+        
+        var firstUserRegisterReq = new UserCreateRequest("Pasha", "123456");
+
+        var firstUserRegister = await firstClient.PostAsJsonAsync("/register", firstUserRegisterReq);
+        
+        Assert.Equal(HttpStatusCode.Created, firstUserRegister.StatusCode);
+
+        var secondClient = _factory.CreateClient();
+
+        var secondUserRegisterReq = new UserCreateRequest("Pasha", "123456");
+
+        var secondUserRegister = await secondClient.PostAsJsonAsync("/register", secondUserRegisterReq);
+        
+        Assert.Equal(HttpStatusCode.Conflict, secondUserRegister.StatusCode); 
+    }
+
+    [Theory]
+    [InlineData("Pasha", "1")]
+    [InlineData("", "12")]
+    [InlineData("", "")]
+    public async Task Register_invalid_name_or_password_returns_bad_request(string name, string password)
+    {
+        var client = _factory.CreateClient();
+        
+        var registerReq = new UserCreateRequest(name, password);
+
+        var register = await client.PostAsJsonAsync("/register", registerReq);
+        
+        Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode); 
+    }
+    
+    [Theory]
+    [InlineData(51,50)]
+    [InlineData(50,51)]
+    [InlineData(51,51)]
+    public async Task Register_long_name_or_password_returns_bad_request(int nameLength, int passwordLength)
+    {
+        var client = _factory.CreateClient();
+        
+        var registerReq = new UserCreateRequest(new string('c', nameLength), new string('1', passwordLength));
+
+        var register = await client.PostAsJsonAsync("/register", registerReq);
+        
+        Assert.Equal(HttpStatusCode.BadRequest, register.StatusCode); 
     }
     
     [Fact]
