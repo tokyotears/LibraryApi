@@ -14,10 +14,10 @@ if (app.Environment.IsDevelopment()) {
 	app.UseSwaggerUI();
 }
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
-app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.Run();

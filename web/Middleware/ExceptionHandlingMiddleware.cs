@@ -10,7 +10,6 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
 
 			await context.Response.WriteAsJsonAsync(new {
 				error = "internal_server_error",
-				message = ex.Message
 			});
 		}
 	}
